@@ -99,17 +99,21 @@ sh /tmp/os-pia-wireguard/install.sh uninstall
 
 ---
 
-## Building the Package Locally (on FreeBSD)
+## Testing & Building Locally
 
-This repository uses the standard `net/pia-wireguard` plugin layout compatible with [`opnsense/plugins`](https://github.com/opnsense/plugins):
+Run the lint checks and Python unit/integrity test suite locally:
 
 ```sh
-git clone --depth 1 https://github.com/opnsense/plugins.git /usr/plugins
-cp -R net/pia-wireguard /usr/plugins/net/pia-wireguard
-make -C /usr/plugins/net/pia-wireguard package
+make check
 ```
 
-The resulting `.pkg` is written to `/usr/plugins/net/pia-wireguard/work/pkg/`.
+On FreeBSD, build the `.pkg` directly into `dist/`:
+
+```sh
+make build
+```
+
+CI builds and verifies the FreeBSD `.pkg` automatically on every push and pull request, attaching the package as a workflow artifact. Tagging a release (e.g. `v0.1.0`) publishes the `.pkg` and `SHA256SUMS` to GitHub Releases.
 
 ---
 

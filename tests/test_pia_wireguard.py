@@ -24,6 +24,7 @@ sys.path.insert(0, SCRIPTS_DIR)
 
 import list_regions  # noqa: E402
 import pia_wireguard  # noqa: E402
+import status as wg_status  # noqa: E402
 
 
 class FakeBridge:
@@ -305,6 +306,184 @@ class TestPIAManagerWorkflow(unittest.TestCase):
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer tok123")
         self.assertEqual(kwargs["json"]["port"], 44444)
         self.assertEqual(kwargs["json"]["instance"], "london")
+
+    def test_vip_collision_falls_back_to_second_server(self):
+        cfg = sample_config(port_forward=False)
+        bridge = FakeBridge(wg_records=[])
+        mgr = pia_wireguard.PIAWireguardManager(
+            cfg, bridge=bridge, state_dir=self.state_dir, lock_path=self.lock_path
+        )
+        tmp_gw = os.path.join(self.state_dir, "wg0_router")
+        tmp_info = os.path.join(self.state_dir, "wg0_info")
+
+        regions = [
+            {
+                "id": "uk",
+                "name": "UK London",
+                "port_forward": True,
+                "servers": {
+                    "wg": [
+                        {"cn": "london401", "ip": "198.51.100.1"},
+                        {"cn": "london402", "ip": "198.51.100.2"},
+                    ]
+                },
+            }
+        ]
+
+        def fake_add_key(session, url, params=None, timeout=10):
+            if "london401" in url:
+                return {
+                    "status": "OK",
+                    "peer_ip": "10.20.1.2",
+                    "server_vip": "10.20.0.1",
+                    "server_ip": "198.51.100.1",
+                    "server_port": 1337,
+                    "server_key": "KEY_1",
+                }
+            return {
+                "status": "OK",
+                "peer_ip": "10.20.2.2",
+                "server_vip": "10.20.0.2",
+                "server_ip": "198.51.100.2",
+                "server_port": 1337,
+                "server_key": "KEY_2",
+            }
+
+        def fake_route_check(ip, exempt_if):
+            return ip == "10.20.0.1"
+
+        with (
+            patch.object(pia_wireguard.TunnelRuntime, "gateway_file", return_value=tmp_gw),
+            patch.object(pia_wireguard.TunnelRuntime, "info_file", return_value=tmp_info),
+            patch.object(mgr, "get_server_list", return_value=regions),
+            patch.object(mgr, "get_pia_token", return_value="TOK"),
+            patch.object(mgr, "_http_get_json", side_effect=fake_add_key),
+            patch.object(mgr, "check_ip_in_routes", side_effect=fake_route_check),
+        ):
+            self.assertTrue(mgr.run_once())
+
+        self.assertEqual(len(bridge.applied_tunnels), 1)
+        self.assertEqual(bridge.applied_tunnels[0]["server_ip"], "198.51.100.2")
+        self.assertEqual(bridge.applied_tunnels[0]["server_vip"], "10.20.0.2")
+
+    def test_healthy_tunnel_skips_server_change_and_refreshes_port(self):
+        now = int(time.time())
+        cfg = sample_config(port_forward=True)
+        bridge = FakeBridge(
+            wg_records=[
+                {
+                    "type": "peer",
+                    "public-key": "EXISTING_PEER_PUBKEY",
+                    "latest-handshake": now - 30,
+                }
+            ]
+        )
+        mgr = pia_wireguard.PIAWireguardManager(
+            cfg, bridge=bridge, state_dir=self.state_dir, lock_path=self.lock_path
+        )
+        tmp_gw = os.path.join(self.state_dir, "wg0_router")
+        tmp_info = os.path.join(self.state_dir, "wg0_info")
+        tmp_sig = os.path.join(self.state_dir, "wg0_sig")
+
+        with open(tmp_gw, "w", encoding="utf-8") as fh:
+            fh.write("10.20.0.1")
+        pia_wireguard.atomic_write_json(
+            tmp_info,
+            {
+                "server_name": "london401",
+                "server_vip": "10.20.0.1",
+                "region_id": "uk",
+                "region_port_forward": True,
+            },
+        )
+        pia_wireguard.atomic_write_json(
+            tmp_sig,
+            {
+                "payload": "PAYLOAD",
+                "signature": "SIG",
+                "port": 41823,
+                "expires_at": "2099-01-01T00:00:00Z",
+                "refresh_epoch": now - 700,
+            },
+        )
+
+        called_urls = []
+
+        def fake_get(session, url, params=None, timeout=10):
+            called_urls.append(url)
+            return {"status": "OK"}
+
+        with (
+            patch.object(pia_wireguard.TunnelRuntime, "gateway_file", return_value=tmp_gw),
+            patch.object(pia_wireguard.TunnelRuntime, "info_file", return_value=tmp_info),
+            patch.object(pia_wireguard.TunnelRuntime, "port_sig_file", return_value=tmp_sig),
+            patch.object(mgr, "_http_get_json", side_effect=fake_get),
+        ):
+            self.assertTrue(mgr.run_once())
+
+        # Tunnel was healthy so no server change, only bindPort keepalive
+        self.assertEqual(bridge.applied_tunnels, [])
+        self.assertEqual(len(called_urls), 1)
+        self.assertIn("/bindPort", called_urls[0])
+
+    def test_post_config_script_invoked_with_name_and_port(self):
+        cfg = sample_config(post_config_script="/conf/notify.sh")
+        mgr = pia_wireguard.PIAWireguardManager(
+            cfg, bridge=FakeBridge(), state_dir=self.state_dir, lock_path=self.lock_path
+        )
+        tunnel = pia_wireguard.TunnelRuntime("pia", cfg["tunnels"][0])
+        tunnel.current_port = 51234
+
+        mock_proc = MagicMock(returncode=0, stdout="ok", stderr="")
+        with patch("pia_wireguard.subprocess.run", return_value=mock_proc) as mock_run:
+            mgr.run_post_config_script(tunnel)
+
+        mock_run.assert_called_once()
+        self.assertEqual(mock_run.call_args[0][0], ["/conf/notify.sh", "london", "51234"])
+
+    def test_process_lock_rejects_concurrent_holder(self):
+        lock1 = pia_wireguard.acquire_lock(self.lock_path)
+        try:
+            with self.assertRaises(pia_wireguard.PIAError):
+                pia_wireguard.acquire_lock(self.lock_path)
+        finally:
+            lock1.close()
+
+    def test_status_merges_live_handshakes(self):
+        now = int(time.time())
+        status_path = os.path.join(self.state_dir, "status.json")
+        pia_wireguard.atomic_write_json(
+            status_path,
+            {
+                "updated_at": now - 60,
+                "tunnels": {
+                    "london": {
+                        "interface": "wg0",
+                        "server": "london401",
+                        "status": "stale",
+                        "port": "41823",
+                        "handshake_epoch": now - 400,
+                    }
+                },
+            },
+        )
+        with (
+            patch.object(wg_status, "STATUS_FILE", status_path),
+            patch.object(wg_status, "read_wg_handshakes", return_value={"wg0": now - 15}),
+        ):
+            res = wg_status.collect_status()
+
+        self.assertEqual(res["tunnels"]["london"]["status"], "online")
+        self.assertEqual(res["tunnels"]["london"]["port"], "41823")
+
+    def test_list_regions_falls_back_when_offline(self):
+        with (
+            patch.object(list_regions, "fetch_live_regions", side_effect=list_regions.requests.RequestException("offline")),
+            patch.object(list_regions, "PERSISTENT_CACHE", os.path.join(self.state_dir, "missing.json")),
+        ):
+            regions = list_regions.get_regions()
+        self.assertIn("uk", regions)
+        self.assertIn("[PF]", regions["uk"])
 
 
 if __name__ == "__main__":

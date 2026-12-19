@@ -980,7 +980,8 @@ class PIAWireguardManager:
                 expiry_raw = expiry_raw.replace("T", " ").replace("Z", "")
             try:
                 expiry_dt = datetime.datetime.strptime(expiry_raw, "%Y-%m-%d %H:%M:%S")
-                if (expiry_dt - datetime.datetime.utcnow()).days <= 1:
+                now_utc = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+                if (expiry_dt - now_utc).days <= 1:
                     logger.info("Tunnel '%s': forwarded port expiring soon; requesting new port", tunnel.name)
                     new_port_required = True
             except ValueError:

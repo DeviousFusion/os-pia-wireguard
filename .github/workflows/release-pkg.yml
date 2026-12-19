@@ -15,7 +15,30 @@ permissions:
   contents: write
 
 jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python test dependencies
+        run: python3 -m pip install requests jinja2
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+
+      - name: Run lint and test suite
+        run: make check
+
   build-pkg:
+    needs: lint-and-test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,27 +49,22 @@ jobs:
         with:
           release: "14.2"
           prepare: |
-            pkg install -y git-lite py311-requests
+            pkg install -y git-lite python3 py311-requests
           run: |
             set -e
-            git clone --depth 1 https://github.com/opnsense/plugins.git /tmp/opnsense-plugins
-            mkdir -p /tmp/opnsense-plugins/net/pia-wireguard
-            cp -R net/pia-wireguard/. /tmp/opnsense-plugins/net/pia-wireguard/
-
             if [ -n "${{ inputs.release_version }}" ]; then
               sed -i '' "s/^PLUGIN_VERSION=.*/PLUGIN_VERSION=	${{ inputs.release_version }}/" \
-                /tmp/opnsense-plugins/net/pia-wireguard/Makefile
+                net/pia-wireguard/Makefile
             elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
               TAG_VER="${GITHUB_REF_NAME#v}"
               sed -i '' "s/^PLUGIN_VERSION=.*/PLUGIN_VERSION=	${TAG_VER}/" \
-                /tmp/opnsense-plugins/net/pia-wireguard/Makefile
+                net/pia-wireguard/Makefile
             fi
 
-            make -C /tmp/opnsense-plugins/net/pia-wireguard package
-            mkdir -p dist
-            cp /tmp/opnsense-plugins/net/pia-wireguard/work/pkg/*.pkg dist/
-            (cd dist && sha256 *.pkg > SHA256SUMS)
-            ls -la dist/
+            make build PLUGIN_PHP=83 PLUGIN_PYTHON=311
+            PKG_FILE=$(ls dist/*.pkg | head -n 1)
+            pkg info -F "${PKG_FILE}"
+            pkg info -l -F "${PKG_FILE}"
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4
@@ -62,3 +80,4 @@ jobs:
             dist/*.pkg
             dist/SHA256SUMS
           generate_release_notes: true
+          prerelease: true
