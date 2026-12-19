@@ -48,7 +48,7 @@ class PIAWireguard extends BaseModel
                     'general.pia_username'
                 ));
             }
-            if (trim((string)$this->general->pia_password) === '') {
+            if (trim($this->general->pia_password->getValue()) === '') {
                 $messages->appendMessage(new Message(
                     gettext('PIA password is required when the service is enabled.'),
                     'general.pia_password'
@@ -63,7 +63,7 @@ class PIAWireguard extends BaseModel
 
             $ref = $tunnel->__reference;
 
-            if ((string)$tunnel->dip === '1' && trim((string)$tunnel->dip_token) === '') {
+            if ((string)$tunnel->dip === '1' && trim($tunnel->dip_token->getValue()) === '') {
                 $messages->appendMessage(new Message(
                     gettext('A Dedicated IP token is required when Dedicated IP mode is enabled.'),
                     $ref . '.dip_token'

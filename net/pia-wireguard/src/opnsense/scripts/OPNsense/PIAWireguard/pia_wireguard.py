@@ -44,7 +44,7 @@ DEFAULT_SYSTEM_CA = "/usr/local/share/certs/ca-root-nss.crt"
 PIA_SERVER_LIST_URL = "https://serverlist.piaservers.net/vpninfo/servers/v6"
 PIA_TOKEN_API_URL = "https://www.privateinternetaccess.com/api/client/v2/token"
 PIA_DIP_API_URL = "https://www.privateinternetaccess.com/api/client/v2/dedicated_ip"
-USER_AGENT = "OPNsense-os-pia-wireguard/0.1.0 (https://github.com/DeviousFusion/os-pia-wireguard)"
+USER_AGENT = "OPNsense-os-pia-wireguard/0.1.1 (https://github.com/DeviousFusion/os-pia-wireguard)"
 
 TOKEN_MAX_AGE = 23 * 3600
 TOKEN_BACKOFF = 30 * 60

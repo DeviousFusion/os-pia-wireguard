@@ -244,6 +244,27 @@ class TestPluginIntegrity(unittest.TestCase):
         )
         self.assertIn('piawireguard_enable="YES"', rc_full)
 
+    def test_update_only_text_fields_not_cast_to_string_in_php(self):
+        model_root = ET.parse(MODEL_XML).getroot()
+        secret_fields = [
+            el.tag
+            for el in model_root.iter()
+            if el.attrib.get("type") == "UpdateOnlyTextField"
+        ]
+        self.assertIn("pia_password", secret_fields)
+        self.assertIn("dip_token", secret_fields)
+
+        php_files = glob.glob(os.path.join(SRC_ROOT, "**", "*.php"), recursive=True)
+        for path in php_files:
+            with open(path, "r", encoding="utf-8") as fh:
+                text = fh.read()
+            for field in secret_fields:
+                self.assertNotRegex(
+                    text,
+                    rf"\(\s*string\s*\)\s*\$[A-Za-z0-9_>-]*->{re.escape(field)}\b",
+                    f"UpdateOnlyTextField '{field}' is cast to (string) in {os.path.relpath(path, REPO_ROOT)}; use ->getValue() instead",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

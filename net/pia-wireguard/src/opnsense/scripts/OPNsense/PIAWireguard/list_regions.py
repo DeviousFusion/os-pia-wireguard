@@ -16,7 +16,7 @@ import requests
 PIA_SERVER_LIST_URL = "https://serverlist.piaservers.net/vpninfo/servers/v6"
 PERSISTENT_CACHE = "/var/db/piawireguard/regions.json"
 TMP_CACHE = "/tmp/piawireguard_regions.json"
-USER_AGENT = "OPNsense-os-pia-wireguard/0.1.0"
+USER_AGENT = "OPNsense-os-pia-wireguard/0.1.1"
 
 FALLBACK_REGIONS: Dict[str, str] = {
     "ca_montreal": "CA Montreal [PF]",

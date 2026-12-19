@@ -1,5 +1,5 @@
 PLUGIN_NAME=		pia-wireguard
-PLUGIN_VERSION=		0.1.0
+PLUGIN_VERSION=		0.1.1
 PLUGIN_COMMENT=		Private Internet Access WireGuard automation and port forwarding
 PLUGIN_MAINTAINER=	dj3tusk@gmail.com
 PLUGIN_WWW=		https://github.com/DeviousFusion/os-pia-wireguard
