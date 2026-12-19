@@ -12,7 +12,7 @@ rcvar="piawireguard_enable"
 pidfile="/var/run/${name}.pid"
 child_pidfile="/var/run/${name}_child.pid"
 command="/usr/sbin/daemon"
-procname="/usr/local/bin/python3"
+procname="/usr/sbin/daemon"
 piawireguard_script="/usr/local/opnsense/scripts/OPNsense/PIAWireguard/pia_wireguard.py"
 piawireguard_config="/usr/local/etc/piawireguard.json"
 piawireguard_setup="/usr/local/opnsense/scripts/OPNsense/PIAWireguard/setup.sh"
@@ -35,7 +35,10 @@ piawireguard_prestart()
 piawireguard_poststop()
 {
     if [ -f "${child_pidfile}" ]; then
-        kill -TERM "$(cat "${child_pidfile}")" 2>/dev/null || true
+        _child_pid="$(cat "${child_pidfile}" 2>/dev/null)"
+        if [ -n "${_child_pid}" ]; then
+            kill -TERM "${_child_pid}" 2>/dev/null || true
+        fi
         rm -f "${child_pidfile}"
     fi
     rm -f "${pidfile}"

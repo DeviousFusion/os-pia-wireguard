@@ -265,6 +265,27 @@ class TestPluginIntegrity(unittest.TestCase):
                     f"UpdateOnlyTextField '{field}' is cast to (string) in {os.path.relpath(path, REPO_ROOT)}; use ->getValue() instead",
                 )
 
+    def test_rc_d_procname_matches_daemon_command(self):
+        rc_path = os.path.join(SRC_ROOT, "etc", "rc.d", "piawireguard")
+        with open(rc_path, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        cmd_match = re.search(r'^command="([^"]+)"', text, re.MULTILINE)
+        proc_match = re.search(r'^procname="([^"]+)"', text, re.MULTILINE)
+        self.assertIsNotNone(cmd_match)
+        self.assertIsNotNone(proc_match)
+        self.assertEqual(
+            proc_match.group(1),
+            cmd_match.group(1),
+            "rc.d procname must match command when pidfile stores daemon(8)'s PID",
+        )
+
+    def test_bridge_attaches_new_peer_in_fresh_subprocess(self):
+        bridge_path = os.path.join(SRC_ROOT, "opnsense", "scripts", "OPNsense", "PIAWireguard", "opnsense_bridge.php")
+        with open(bridge_path, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("case 'attach_peer':", text)
+        self.assertIn("runSelfBridge('attach_peer'", text)
+
 
 if __name__ == "__main__":
     unittest.main()

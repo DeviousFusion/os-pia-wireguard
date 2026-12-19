@@ -103,6 +103,65 @@ function actionShowWireguard(): void
     respond($decoded);
 }
 
+function runSelfBridge(string $action, array $payload): array
+{
+    $cmd = [PHP_BINARY, __FILE__, $action];
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+    $proc = proc_open($cmd, $descriptors, $pipes);
+    if (!is_resource($proc)) {
+        fail("Failed to spawn bridge subprocess for action '{$action}'.");
+    }
+    fwrite($pipes[0], json_encode($payload));
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $rc = proc_close($proc);
+
+    $decoded = json_decode(trim((string)$stdout), true);
+    if (!is_array($decoded)) {
+        fail("Bridge subprocess '{$action}' returned invalid JSON (rc={$rc}): " . trim($stderr ?: $stdout));
+    }
+    if ($rc !== 0 || ($decoded['status'] ?? '') === 'error') {
+        fail("Bridge subprocess '{$action}' failed: " . ($decoded['message'] ?? trim($stderr)));
+    }
+    return $decoded;
+}
+
+function actionAttachPeer(array $payload): void
+{
+    $serverUuid = trim((string)($payload['server_uuid'] ?? ''));
+    $peerUuid = trim((string)($payload['peer_uuid'] ?? ''));
+    if ($serverUuid === '' || $peerUuid === '') {
+        fail('attach_peer requires server_uuid and peer_uuid.');
+    }
+
+    $cfg = Config::getInstance();
+    $cfg->lock();
+
+    $serverModel = new Server();
+    $serverNode = $serverModel->getNodeByReference('servers.server.' . $serverUuid);
+    if ($serverNode === null) {
+        $cfg->unlock();
+        fail("WireGuard server UUID not found: {$serverUuid}");
+    }
+
+    $currentPeers = array_filter(explode(',', (string)$serverNode->peers));
+    if (!in_array($peerUuid, $currentPeers, true)) {
+        $serverNode->peers = $peerUuid;
+        saveModel($serverModel, 'Wireguard Server (attach peer)');
+    } else {
+        $cfg->unlock();
+    }
+
+    respond(['status' => 'ok']);
+}
+
 function actionEnsureTunnel(array $payload): void
 {
     $instanceName = trim((string)($payload['instance_name'] ?? ''));
@@ -116,6 +175,7 @@ function actionEnsureTunnel(array $payload): void
     $backend = new Backend();
     $cfg = Config::getInstance();
     $cfg->lock();
+    $locked = true;
 
     $serverModel = new Server();
     $serverNode = null;
@@ -142,10 +202,12 @@ function actionEnsureTunnel(array $payload): void
         $serverNode->disableroutes = '1';
         $serverNode->gateway = '192.0.0.1';
         saveModel($serverModel, 'Wireguard Server (create)');
+        $locked = false;
         $serverChanged = true;
 
         // Reload to ensure AutoNumberField instance ID is materialized
         $cfg->lock();
+        $locked = true;
         $serverModel = new Server();
         $serverNode = $serverModel->getNodeByReference('servers.server.' . $serverUuid);
     }
@@ -153,6 +215,7 @@ function actionEnsureTunnel(array $payload): void
     $clientModel = new Client();
     $peerNode = null;
     $peerUuid = '';
+    $peerCreated = false;
 
     // Prefer already linked peer on the server
     $linkedPeers = array_filter(explode(',', (string)$serverNode->peers));
@@ -185,18 +248,38 @@ function actionEnsureTunnel(array $payload): void
         $peerNode->tunneladdress = '0.0.0.0/0';
         $peerNode->keepalive = '25';
         saveModel($clientModel, 'Wireguard Client (create)');
-        $cfg->lock();
+        $locked = false;
+        $peerCreated = true;
     }
 
-    // Ensure peer is attached to the server instance
+    // Ensure peer is attached to the server instance.
+    // ModelRelationField statically caches target model UUIDs per PHP process,
+    // so when a peer was just created we attach it in a fresh subprocess.
     $currentPeers = array_filter(explode(',', (string)$serverNode->peers));
     if (!in_array($peerUuid, $currentPeers, true)) {
-        $serverModel = new Server();
-        $serverNode = $serverModel->getNodeByReference('servers.server.' . $serverUuid);
-        $serverNode->peers = $peerUuid;
-        saveModel($serverModel, 'Wireguard Server (attach peer)');
-    } else {
+        if ($peerCreated) {
+            if ($locked) {
+                $cfg->unlock();
+                $locked = false;
+            }
+            runSelfBridge('attach_peer', [
+                'server_uuid' => $serverUuid,
+                'peer_uuid' => $peerUuid,
+            ]);
+        } else {
+            if (!$locked) {
+                $cfg->lock();
+                $locked = true;
+            }
+            $serverModel = new Server();
+            $serverNode = $serverModel->getNodeByReference('servers.server.' . $serverUuid);
+            $serverNode->peers = $peerUuid;
+            saveModel($serverModel, 'Wireguard Server (attach peer)');
+            $locked = false;
+        }
+    } elseif ($locked) {
         $cfg->unlock();
+        $locked = false;
     }
 
     if ($serverChanged) {
@@ -439,6 +522,9 @@ try {
             break;
         case 'ensure_tunnel':
             actionEnsureTunnel($payload);
+            break;
+        case 'attach_peer':
+            actionAttachPeer($payload);
             break;
         case 'apply_tunnel':
             actionApplyTunnel($payload);
