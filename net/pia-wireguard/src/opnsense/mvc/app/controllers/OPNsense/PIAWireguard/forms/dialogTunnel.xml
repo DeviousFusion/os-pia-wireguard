@@ -1,0 +1,101 @@
+<form>
+    <field>
+        <id>tunnel.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <help>Enable management of this PIA WireGuard tunnel.</help>
+    </field>
+    <field>
+        <id>tunnel.name</id>
+        <label>Tunnel Name</label>
+        <type>text</type>
+        <help>Short unique name (alphanumeric/underscore, e.g. london or nl). Creates WireGuard instance "{prefix}-{name}" and alias "{prefix}_{name}_port".</help>
+    </field>
+    <field>
+        <id>tunnel.region_id</id>
+        <label>PIA Region</label>
+        <type>dropdown</type>
+        <help>PIA region to connect to. Regions marked [PF] support dynamic port forwarding.</help>
+    </field>
+    <field>
+        <id>tunnel.wg_port</id>
+        <label>Local WireGuard Port</label>
+        <type>text</type>
+        <help>Unique local UDP listen port on OPNsense for this WireGuard instance (e.g. 51815).</help>
+    </field>
+    <field>
+        <id>tunnel.port_forward</id>
+        <label>Enable Port Forwarding</label>
+        <type>checkbox</type>
+        <help>Request and maintain a PIA forwarded port (15-minute keepalive) and keep the OPNsense firewall port alias updated automatically.</help>
+    </field>
+    <field>
+        <id>tunnel.dip</id>
+        <label>Use Dedicated IP (DIP)</label>
+        <type>checkbox</type>
+        <advanced>true</advanced>
+        <help>Enable if you have purchased a Private Internet Access Dedicated IP for this tunnel.</help>
+    </field>
+    <field>
+        <id>tunnel.dip_token</id>
+        <label>Dedicated IP Token</label>
+        <type>password</type>
+        <advanced>true</advanced>
+        <style>optional_dip</style>
+        <help>Your PIA Dedicated IP token (only required when Use Dedicated IP is enabled).</help>
+    </field>
+    <field>
+        <id>tunnel.port_sync_type</id>
+        <label>Port Sync Integration</label>
+        <type>dropdown</type>
+        <help>Automatically push the forwarded port to a download client or webhook whenever it changes.</help>
+    </field>
+    <field>
+        <id>tunnel.qbit_url</id>
+        <label>qBittorrent WebUI URL</label>
+        <type>text</type>
+        <style>optional_sync sync_qbittorrent</style>
+        <help>Base URL of qBittorrent WebUI (e.g. http://192.168.1.50:8080). Updates listen_port via /api/v2/app/setPreferences.</help>
+    </field>
+    <field>
+        <id>tunnel.qbit_username</id>
+        <label>qBittorrent Username</label>
+        <type>text</type>
+        <style>optional_sync sync_qbittorrent</style>
+        <help>Leave blank if qBittorrent has "Bypass authentication for clients in whitelisted IP subnets" enabled for OPNsense.</help>
+    </field>
+    <field>
+        <id>tunnel.qbit_password</id>
+        <label>qBittorrent Password</label>
+        <type>password</type>
+        <style>optional_sync sync_qbittorrent</style>
+        <help>qBittorrent WebUI password (if authentication is enabled).</help>
+    </field>
+    <field>
+        <id>tunnel.webhook_url</id>
+        <label>Webhook URL</label>
+        <type>text</type>
+        <style>optional_sync sync_webhook</style>
+        <help>HTTP/HTTPS endpoint receiving a JSON POST {"instance", "interface", "server", "port", "event"} on tunnel/port updates.</help>
+    </field>
+    <field>
+        <id>tunnel.webhook_header</id>
+        <label>Webhook Custom Header</label>
+        <type>text</type>
+        <style>optional_sync sync_webhook</style>
+        <help>Optional header to send with the webhook POST, e.g. "Authorization: Bearer mytoken".</help>
+    </field>
+    <field>
+        <id>tunnel.post_config_script</id>
+        <label>Post-Config Script</label>
+        <type>text</type>
+        <advanced>true</advanced>
+        <help>Optional executable path on OPNsense (e.g. /conf/myhook.sh). Invoked as: script &lt;tunnel_name&gt; [forwarded_port].</help>
+    </field>
+    <field>
+        <id>tunnel.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Optional notes for this tunnel.</help>
+    </field>
+</form>

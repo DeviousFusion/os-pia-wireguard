@@ -1,0 +1,4 @@
+if [ -x /usr/local/opnsense/scripts/OPNsense/PIAWireguard/setup.sh ]; then
+    /usr/local/opnsense/scripts/OPNsense/PIAWireguard/setup.sh
+fi
+/usr/local/sbin/configctl syslog reload >/dev/null 2>&1 || true

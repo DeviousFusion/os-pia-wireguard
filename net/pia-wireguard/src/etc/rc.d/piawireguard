@@ -1,0 +1,44 @@
+#!/bin/sh
+#
+# PROVIDE: piawireguard
+# REQUIRE: NETWORKING SERVERS wireguard
+# KEYWORD: shutdown
+#
+
+. /etc/rc.subr
+
+name="piawireguard"
+rcvar="piawireguard_enable"
+pidfile="/var/run/${name}.pid"
+child_pidfile="/var/run/${name}_child.pid"
+command="/usr/sbin/daemon"
+procname="/usr/local/bin/python3"
+piawireguard_script="/usr/local/opnsense/scripts/OPNsense/PIAWireguard/pia_wireguard.py"
+piawireguard_config="/usr/local/etc/piawireguard.json"
+piawireguard_setup="/usr/local/opnsense/scripts/OPNsense/PIAWireguard/setup.sh"
+
+load_rc_config "${name}"
+: ${piawireguard_enable:="NO"}
+
+command_args="-f -P ${pidfile} -p ${child_pidfile} -r -t ${name} /usr/local/bin/python3 ${piawireguard_script} -c ${piawireguard_config} --daemon"
+
+start_precmd="piawireguard_prestart"
+stop_postcmd="piawireguard_poststop"
+
+piawireguard_prestart()
+{
+    if [ -x "${piawireguard_setup}" ]; then
+        "${piawireguard_setup}"
+    fi
+}
+
+piawireguard_poststop()
+{
+    if [ -f "${child_pidfile}" ]; then
+        kill -TERM "$(cat "${child_pidfile}")" 2>/dev/null || true
+        rm -f "${child_pidfile}"
+    fi
+    rm -f "${pidfile}"
+}
+
+run_rc_command "$1"

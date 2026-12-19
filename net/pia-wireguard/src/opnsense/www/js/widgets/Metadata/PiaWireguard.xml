@@ -1,0 +1,21 @@
+<metadata>
+    <piawireguard>
+        <filename>PiaWireguard.js</filename>
+        <endpoints>
+            <endpoint>/api/piawireguard/tunnels/*</endpoint>
+            <endpoint>/api/piawireguard/service/*</endpoint>
+        </endpoints>
+        <translations>
+            <title>PIA WireGuard</title>
+            <servicedisabled>PIA WireGuard service is not running</servicedisabled>
+            <notunnels>No PIA WireGuard tunnels configured</notunnels>
+            <tunnel>Tunnel</tunnel>
+            <details>Details</details>
+            <server>Server</server>
+            <port>Fwd Port</port>
+            <handshake>Handshake</handshake>
+            <off>Off</off>
+            <undefined>N/A</undefined>
+        </translations>
+    </piawireguard>
+</metadata>

@@ -1,0 +1,13 @@
+<acl>
+    <page-vpn-piawireguard>
+        <name>VPN: PIA WireGuard</name>
+        <patterns>
+            <pattern>ui/piawireguard/*</pattern>
+            <pattern>api/piawireguard/settings/*</pattern>
+            <pattern>api/piawireguard/tunnels/*</pattern>
+            <pattern>api/piawireguard/service/*</pattern>
+            <pattern>ui/diagnostics/log/core/piawireguard/*</pattern>
+            <pattern>api/diagnostics/log/core/piawireguard/*</pattern>
+        </patterns>
+    </page-vpn-piawireguard>
+</acl>

@@ -1,0 +1,8 @@
+<menu>
+    <VPN>
+        <PIAWireguard VisibleName="PIA WireGuard" cssClass="fa fa-shield fa-fw" order="55">
+            <Settings order="10" url="/ui/piawireguard/"/>
+            <Log order="100" VisibleName="Log File" url="/ui/diagnostics/log/core/piawireguard"/>
+        </PIAWireguard>
+    </VPN>
+</menu>

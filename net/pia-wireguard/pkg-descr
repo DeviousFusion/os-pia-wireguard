@@ -1,0 +1,5 @@
+Native OPNsense plugin to automate Private Internet Access (PIA) NextGen
+WireGuard tunnels, automatic server failover/rotation, dynamic port forwarding
+with firewall alias updates, and qBittorrent/webhook port synchronization.
+
+Based on FingerlessGlov3s/OPNsensePIAWireguard.

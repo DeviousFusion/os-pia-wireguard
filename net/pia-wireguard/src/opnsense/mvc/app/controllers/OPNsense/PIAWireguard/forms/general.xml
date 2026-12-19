@@ -1,0 +1,60 @@
+<form>
+    <field>
+        <id>piawireguard.general.enabled</id>
+        <label>Enable</label>
+        <type>checkbox</type>
+        <help>Enable the PIA WireGuard management daemon.</help>
+    </field>
+    <field>
+        <id>piawireguard.general.pia_username</id>
+        <label>PIA Username</label>
+        <type>text</type>
+        <help>Your Private Internet Access account username (e.g. p1234567).</help>
+    </field>
+    <field>
+        <id>piawireguard.general.pia_password</id>
+        <label>PIA Password</label>
+        <type>password</type>
+        <help>Your Private Internet Access account password. Leave blank when editing other fields to keep the saved password.</help>
+    </field>
+    <field>
+        <id>piawireguard.general.wg_prefix</id>
+        <label>Object Prefix</label>
+        <type>text</type>
+        <help>Prefix used for OPNsense WireGuard instances ({prefix}-{name}), peers ({prefix}-{name}-server), and port-forward aliases ({prefix}_{name}_port). Avoid changing this after initial tunnel creation.</help>
+    </field>
+    <field>
+        <id>piawireguard.general.check_interval</id>
+        <label>Check Interval (seconds)</label>
+        <type>text</type>
+        <help>How often the background daemon checks WireGuard handshakes and refreshes PIA port-forwarding leases (default: 300s).</help>
+    </field>
+    <field>
+        <id>piawireguard.general.boot_wait</id>
+        <label>Boot Wait Timeout (seconds)</label>
+        <type>text</type>
+        <advanced>true</advanced>
+        <help>Maximum time to wait for WAN connectivity at boot before retrying on the next interval (0-900s, default: 300s).</help>
+    </field>
+    <field>
+        <id>piawireguard.general.tunnel_gateway</id>
+        <label>Outgoing WAN Gateway</label>
+        <type>dropdown</type>
+        <advanced>true</advanced>
+        <help>Optional (Multi-WAN only): pin PIA WireGuard server traffic to a specific WAN gateway via an auto-managed static route. Leave blank for single-WAN setups. Never select a PIA tunnel gateway here.</help>
+    </field>
+    <field>
+        <id>piawireguard.general.publish_port_file</id>
+        <label>Publish Port File to Webroot</label>
+        <type>checkbox</type>
+        <advanced>true</advanced>
+        <help>Optionally write the forwarded port to /usr/local/www/wgX_port.txt so LAN clients can fetch https://opnsense/wgX_port.txt.</help>
+    </field>
+    <field>
+        <id>piawireguard.general.debug</id>
+        <label>Debug Logging</label>
+        <type>checkbox</type>
+        <advanced>true</advanced>
+        <help>Enable verbose diagnostic logging to the PIA WireGuard log file (auth tokens and passwords are automatically redacted).</help>
+    </field>
+</form>

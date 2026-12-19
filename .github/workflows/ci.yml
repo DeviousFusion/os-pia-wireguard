@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python test dependencies
+        run: python3 -m pip install requests jinja2
+
+      - name: Set up PHP for syntax linting
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+
+      - name: Lint PHP files
+        run: |
+          find net/pia-wireguard/src -type f \( -name '*.php' -o -name '*.inc' \) -print0 \
+            | xargs -0 -n1 php -l
+
+      - name: Validate XML files
+        run: |
+          python3 - <<'EOF'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("net/pia-wireguard/src/**/*.xml", recursive=True)
+          assert files, "No XML files found"
+          for path in sorted(files):
+              ET.parse(path)
+              print(f"XML OK: {path}")
+          EOF
+
+      - name: Validate Jinja2 templates render valid JSON and rc.conf
+        run: |
+          python3 - <<'EOF'
+          import json
+          from jinja2 import Environment, FileSystemLoader
+
+          class Helpers:
+              def __init__(self, data):
+                  self.data = data
+              def _lookup(self, dotted):
+                  cur = self.data
+                  for part in dotted.split('.'):
+                      if isinstance(cur, dict) and part in cur:
+                          cur = cur[part]
+                      else:
+                          return None
+                  return cur
+              def exists(self, dotted):
+                  return self._lookup(dotted) is not None
+              def empty(self, dotted):
+                  val = self._lookup(dotted)
+                  return val in (None, "", "0", False, [])
+              def toList(self, dotted):
+                  val = self._lookup(dotted)
+                  if val is None:
+                      return []
+                  return val if isinstance(val, list) else [val]
+
+          env = Environment(loader=FileSystemLoader("net/pia-wireguard/src/opnsense/service/templates/OPNsense/PIAWireguard"))
+
+          # 1. Empty / freshly installed config
+          empty_ctx = {"OPNsense": {"PIAWireguard": {"general": {}}}, "helpers": Helpers({})}
+          rendered_empty = env.get_template("piawireguard.json").render(**empty_ctx)
+          parsed_empty = json.loads(rendered_empty)
+          assert parsed_empty["general"]["enabled"] is False
+          assert parsed_empty["tunnels"] == []
+
+          # 2. Populated multi-tunnel config
+          full_data = {
+              "OPNsense": {
+                  "PIAWireguard": {
+                      "general": {
+                          "enabled": "1",
+                          "pia_username": "p1234567",
+                          "pia_password": 'p@ss"word',
+                          "wg_prefix": "pia",
+                          "check_interval": "300",
+                          "boot_wait": "180",
+                          "tunnel_gateway": "WAN_DHCP",
+                          "publish_port_file": "0",
+                          "debug": "1",
+                      },
+                      "tunnels": {
+                          "tunnel": [
+                              {
+                                  "@uuid": "1111-2222",
+                                  "enabled": "1",
+                                  "name": "london",
+                                  "region_id": "uk",
+                                  "wg_port": "51815",
+                                  "port_forward": "1",
+                                  "dip": "0",
+                                  "dip_token": "",
+                                  "port_sync_type": "qbittorrent",
+                                  "qbit_url": "http://192.168.1.50:8080",
+                                  "qbit_username": "admin",
+                                  "qbit_password": "secret",
+                                  "webhook_url": "",
+                                  "webhook_header": "",
+                                  "post_config_script": "",
+                                  "description": "London ISO tunnel",
+                              }
+                          ]
+                      },
+                  }
+              }
+          }
+          rendered_full = env.get_template("piawireguard.json").render(
+              OPNsense=full_data["OPNsense"], helpers=Helpers(full_data)
+          )
+          parsed_full = json.loads(rendered_full)
+          assert parsed_full["general"]["enabled"] is True
+          assert parsed_full["general"]["pia_password"] == 'p@ss"word'
+          assert len(parsed_full["tunnels"]) == 1
+          assert parsed_full["tunnels"][0]["port_forward"] is True
+
+          rc = env.get_template("rc.conf.d").render(
+              OPNsense=full_data["OPNsense"], helpers=Helpers(full_data)
+          )
+          assert 'piawireguard_enable="YES"' in rc
+          print("Jinja2 templates OK")
+          EOF
+
+      - name: Check shell scripts syntax
+        run: |
+          sh -n install.sh
+          sh -n net/pia-wireguard/src/etc/rc.d/piawireguard
+          sh -n net/pia-wireguard/src/opnsense/scripts/OPNsense/PIAWireguard/setup.sh
+
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v

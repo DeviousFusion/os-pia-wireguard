@@ -1,0 +1,148 @@
+<model>
+    <mount>//OPNsense/PIAWireguard</mount>
+    <version>1.0.0</version>
+    <description>Private Internet Access WireGuard</description>
+    <items>
+        <general>
+            <enabled type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </enabled>
+            <pia_username type="TextField">
+                <Required>N</Required>
+                <Mask>/^[a-zA-Z0-9._@-]{0,128}$/u</Mask>
+                <ValidationMessage>Please provide a valid PIA username.</ValidationMessage>
+            </pia_username>
+            <pia_password type="UpdateOnlyTextField">
+                <Required>N</Required>
+                <Mask>/^[^\n]*$/</Mask>
+            </pia_password>
+            <wg_prefix type="TextField">
+                <Default>pia</Default>
+                <Required>Y</Required>
+                <Mask>/^[a-zA-Z0-9_]{1,16}$/u</Mask>
+                <ValidationMessage>Prefix must be 1 to 16 alphanumeric or underscore characters.</ValidationMessage>
+            </wg_prefix>
+            <check_interval type="IntegerField">
+                <Default>300</Default>
+                <Required>Y</Required>
+                <MinimumValue>60</MinimumValue>
+                <MaximumValue>3600</MaximumValue>
+                <ValidationMessage>Check interval must be between 60 and 3600 seconds.</ValidationMessage>
+            </check_interval>
+            <boot_wait type="IntegerField">
+                <Default>300</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>900</MaximumValue>
+                <ValidationMessage>Boot wait must be between 0 and 900 seconds.</ValidationMessage>
+            </boot_wait>
+            <tunnel_gateway type="JsonKeyValueStoreField">
+                <Required>N</Required>
+                <ConfigdPopulateAct>interface gateways list</ConfigdPopulateAct>
+            </tunnel_gateway>
+            <publish_port_file type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </publish_port_file>
+            <debug type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </debug>
+        </general>
+        <tunnels>
+            <tunnel type=".\TunnelField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9_]{1,24}$/u</Mask>
+                    <ValidationMessage>Tunnel name must be 1 to 24 alphanumeric or underscore characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Tunnel names must be unique.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <region_id type="JsonKeyValueStoreField">
+                    <Required>Y</Required>
+                    <SourceFile>/tmp/piawireguard_regions.json</SourceFile>
+                    <ConfigdPopulateAct>piawireguard regions</ConfigdPopulateAct>
+                    <ConfigdPopulateTTL>3600</ConfigdPopulateTTL>
+                    <SortByValue>Y</SortByValue>
+                    <ValidationMessage>Please select a valid PIA region.</ValidationMessage>
+                </region_id>
+                <wg_port type="PortField">
+                    <Default>51815</Default>
+                    <Required>Y</Required>
+                    <EnableWellKnown>Y</EnableWellKnown>
+                    <EnableRanges>N</EnableRanges>
+                    <ValidationMessage>Please enter a valid UDP port number (1-65535).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Each tunnel must use a unique local WireGuard port.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </wg_port>
+                <port_forward type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </port_forward>
+                <dip type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </dip>
+                <dip_token type="UpdateOnlyTextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\n]*$/</Mask>
+                </dip_token>
+                <port_sync_type type="OptionField">
+                    <Default>none</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <none>None</none>
+                        <qbittorrent>qBittorrent WebUI API</qbittorrent>
+                        <webhook>Generic HTTP Webhook</webhook>
+                    </OptionValues>
+                </port_sync_type>
+                <qbit_url type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\n\s]*$/</Mask>
+                    <ValidationMessage>Please provide a valid qBittorrent URL (e.g. http://192.168.1.50:8080).</ValidationMessage>
+                </qbit_url>
+                <qbit_username type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\n]*$/</Mask>
+                </qbit_username>
+                <qbit_password type="UpdateOnlyTextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\n]*$/</Mask>
+                </qbit_password>
+                <webhook_url type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\n\s]*$/</Mask>
+                    <ValidationMessage>Please provide a valid webhook URL.</ValidationMessage>
+                </webhook_url>
+                <webhook_header type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\n]*$/</Mask>
+                </webhook_header>
+                <post_config_script type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^(\/[a-zA-Z0-9._\/-]+)?$/u</Mask>
+                    <ValidationMessage>Post-config script must be an absolute path (e.g. /conf/myscript.sh).</ValidationMessage>
+                </post_config_script>
+                <description type="DescriptionField"/>
+                <current_interface type="TextField" volatile="true"/>
+                <current_server type="TextField" volatile="true"/>
+                <current_status type="TextField" volatile="true"/>
+                <current_port type="TextField" volatile="true"/>
+                <current_handshake type="TextField" volatile="true"/>
+            </tunnel>
+        </tunnels>
+    </items>
+</model>

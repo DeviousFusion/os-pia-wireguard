@@ -1,0 +1,37 @@
+{
+    "general": {
+        "enabled": {{ "true" if not helpers.empty('OPNsense.PIAWireguard.general.enabled') else "false" }},
+        "pia_username": {{ OPNsense.PIAWireguard.general.pia_username | default('') | tojson }},
+        "pia_password": {{ OPNsense.PIAWireguard.general.pia_password | default('') | tojson }},
+        "wg_prefix": {{ OPNsense.PIAWireguard.general.wg_prefix | default('pia') | tojson }},
+        "check_interval": {{ OPNsense.PIAWireguard.general.check_interval | default('300', true) }},
+        "boot_wait": {{ OPNsense.PIAWireguard.general.boot_wait | default('300', true) }},
+        "tunnel_gateway": {{ OPNsense.PIAWireguard.general.tunnel_gateway | default('') | tojson }},
+        "publish_port_file": {{ "true" if not helpers.empty('OPNsense.PIAWireguard.general.publish_port_file') else "false" }},
+        "debug": {{ "true" if not helpers.empty('OPNsense.PIAWireguard.general.debug') else "false" }}
+    },
+    "tunnels": [
+{% if helpers.exists('OPNsense.PIAWireguard.tunnels.tunnel') %}
+{%   for tunnel in helpers.toList('OPNsense.PIAWireguard.tunnels.tunnel') %}
+        {
+            "uuid": {{ tunnel['@uuid'] | default('') | tojson }},
+            "enabled": {{ "true" if tunnel.enabled == '1' else "false" }},
+            "name": {{ tunnel.name | default('') | tojson }},
+            "region_id": {{ tunnel.region_id | default('') | tojson }},
+            "wg_port": {{ tunnel.wg_port | default('51815') | tojson }},
+            "port_forward": {{ "true" if tunnel.port_forward == '1' else "false" }},
+            "dip": {{ "true" if tunnel.dip == '1' else "false" }},
+            "dip_token": {{ tunnel.dip_token | default('') | tojson }},
+            "port_sync_type": {{ tunnel.port_sync_type | default('none') | tojson }},
+            "qbit_url": {{ tunnel.qbit_url | default('') | tojson }},
+            "qbit_username": {{ tunnel.qbit_username | default('') | tojson }},
+            "qbit_password": {{ tunnel.qbit_password | default('') | tojson }},
+            "webhook_url": {{ tunnel.webhook_url | default('') | tojson }},
+            "webhook_header": {{ tunnel.webhook_header | default('') | tojson }},
+            "post_config_script": {{ tunnel.post_config_script | default('') | tojson }},
+            "description": {{ tunnel.description | default('') | tojson }}
+        }{{ "," if not loop.last else "" }}
+{%   endfor %}
+{% endif %}
+    ]
+}
