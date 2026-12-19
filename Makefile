@@ -2,7 +2,6 @@ PYTHON ?= python3
 PHP ?= php
 OPNSENSE_PLUGINS_DIR ?= /tmp/opnsense-plugins
 PLUGIN_PHP ?= 83
-PLUGIN_PYTHON ?= 311
 
 .PHONY: all check lint test build clean
 
@@ -43,7 +42,7 @@ build:
 	@rm -rf "$(OPNSENSE_PLUGINS_DIR)/net/pia-wireguard"
 	@mkdir -p "$(OPNSENSE_PLUGINS_DIR)/net/pia-wireguard"
 	@cp -R net/pia-wireguard/. "$(OPNSENSE_PLUGINS_DIR)/net/pia-wireguard/"
-	@make -C "$(OPNSENSE_PLUGINS_DIR)/net/pia-wireguard" PLUGIN_PHP=$(PLUGIN_PHP) PLUGIN_PYTHON=$(PLUGIN_PYTHON) package
+	@make -C "$(OPNSENSE_PLUGINS_DIR)/net/pia-wireguard" PLUGIN_PHP=$(PLUGIN_PHP) package
 	@mkdir -p dist
 	@rm -f dist/*.pkg dist/SHA256SUMS
 	@cp "$(OPNSENSE_PLUGINS_DIR)/net/pia-wireguard/work/pkg/"*.pkg dist/

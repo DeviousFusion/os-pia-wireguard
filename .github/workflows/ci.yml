@@ -38,12 +38,12 @@ jobs:
       - name: Build and verify FreeBSD .pkg
         uses: vmactions/freebsd-vm@v1
         with:
-          release: "14.2"
+          release: "15.0"
           prepare: |
-            pkg install -y git-lite python3 py311-requests
+            pkg install -y git-lite python3
           run: |
             set -e
-            make build PLUGIN_PHP=83 PLUGIN_PYTHON=311
+            make build PLUGIN_PHP=83
             PKG_FILE=$(ls dist/*.pkg | head -n 1)
             echo ">>> Package metadata:"
             pkg info -F "${PKG_FILE}"
