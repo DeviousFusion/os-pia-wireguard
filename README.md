@@ -1,8 +1,10 @@
 # os-pia-wireguard
 
-A native **OPNsense plugin** for automating **Private Internet Access (PIA) NextGen WireGuard** tunnels, automatic server failover/rotation, dynamic port forwarding with OPNsense firewall alias management, and built-in **qBittorrent / HTTP Webhook** port synchronization.
+An OPNsense plugin for automating **Private Internet Access (PIA) NextGen WireGuard** tunnels, server failover/rotation, dynamic port forwarding with OPNsense firewall alias updates, and **qBittorrent / HTTP Webhook** port synchronization.
 
-Based on the battle-tested PIA automation logic from [`FingerlessGlov3s/OPNsensePIAWireguard`](https://github.com/FingerlessGlov3s/OPNsensePIAWireguard), rebuilt as a first-class OPNsense MVC plugin.
+> **Status: Alpha (v0.1.0)** — This plugin is in early development and has not yet been tested across all OPNsense configurations. Back up your OPNsense configuration before installing.
+
+Derived from [`FingerlessGlov3s/OPNsensePIAWireguard`](https://github.com/FingerlessGlov3s/OPNsensePIAWireguard), structured as an OPNsense MVC plugin.
 
 ---
 
@@ -37,8 +39,8 @@ Based on the battle-tested PIA automation logic from [`FingerlessGlov3s/OPNsense
 Download the latest `os-pia-wireguard-*.pkg` from [GitHub Releases](https://github.com/DeviousFusion/os-pia-wireguard/releases) onto your OPNsense router and install it via SSH:
 
 ```sh
-fetch https://github.com/DeviousFusion/os-pia-wireguard/releases/latest/download/os-pia-wireguard-1.0.0.pkg
-pkg add os-pia-wireguard-1.0.0.pkg
+fetch https://github.com/DeviousFusion/os-pia-wireguard/releases/latest/download/os-pia-wireguard-0.1.0.pkg
+pkg add os-pia-wireguard-0.1.0.pkg
 ```
 
 Refresh your OPNsense WebGUI and navigate to **VPN → PIA WireGuard**.
