@@ -39,8 +39,8 @@ Derived from [`FingerlessGlov3s/OPNsensePIAWireguard`](https://github.com/Finger
 Download the latest `os-pia-wireguard-*.pkg` from [GitHub Releases](https://github.com/DeviousFusion/os-pia-wireguard/releases) onto your OPNsense router and install it via SSH:
 
 ```sh
-fetch https://github.com/DeviousFusion/os-pia-wireguard/releases/latest/download/os-pia-wireguard-0.1.0.pkg
-pkg add os-pia-wireguard-0.1.0.pkg
+fetch https://github.com/DeviousFusion/os-pia-wireguard/releases/download/v0.1.0/os-pia-wireguard-devel-0.1.0.pkg
+pkg add os-pia-wireguard-devel-0.1.0.pkg
 ```
 
 Refresh your OPNsense WebGUI and navigate to **VPN → PIA WireGuard**.
